@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Auditoría Negocios Chile</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR OSCURA -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon">📍</div>
+        <div>
+          <h1>Mapa de Oportunidades</h1>
+          <p>Negocios sin sitio web · Chile</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-body">
+
+      <!-- BÚSQUEDA -->
+      <div class="field-group">
+        <div class="section-label">Búsqueda</div>
+
+        <div class="field">
+          <label>Ciudad o zona</label>
+          <input type="text" id="city" placeholder="Viña del Mar, Santiago..." value="Viña del Mar, Chile"/>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Categoría</label>
+            <select id="category">
+              <option value="todos">Todos</option>
+              <option value="restaurant">Restaurantes</option>
+              <option value="store">Tiendas</option>
+              <option value="hair_care">Peluquerías</option>
+              <option value="car_repair">Talleres</option>
+              <option value="gym">Gimnasios</option>
+              <option value="lodging">Hospedajes</option>
+              <option value="pharmacy">Salud</option>
+              <option value="dentist">Dentistas</option>
+              <option value="lawyer">Servicios</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Radio</label>
+            <select id="radius">
+              <option value="1000">1 km</option>
+              <option value="2500" selected>2.5 km</option>
+              <option value="5000">5 km</option>
+              <option value="10000">10 km</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-search" id="searchBtn" onclick="startSearch()">
+          <i class="ti ti-search" style="font-size:15px"></i>
+          Buscar negocios sin web
+        </button>
+      </div>
+
+      <hr class="sidebar-divider"/>
+
+      <!-- STATS -->
+      <div class="field-group">
+        <div class="section-label">Resultados</div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="val" id="totalFound">0</span>
+            <span class="lbl">sin web</span>
+          </div>
+          <div class="stat-box">
+            <span class="val" id="totalWithPhone">0</span>
+            <span class="lbl">con tel.</span>
+          </div>
+          <div class="stat-box">
+            <span class="val" id="totalRated">0</span>
+            <span class="lbl">con rating</span>
+          </div>
+        </div>
+        <button class="btn-export" id="exportBtn" onclick="exportExcel()" disabled>
+          <i class="ti ti-file-spreadsheet" style="font-size:15px"></i>
+          Exportar a Excel
+        </button>
+      </div>
+
+      <hr class="sidebar-divider"/>
+
+      <!-- API KEY -->
+      <div class="field-group">
+        <div class="section-label">Google API Key</div>
+        <div class="field">
+          <div class="apikey-wrap">
+            <input type="password" id="apiKey" placeholder="AIza..."/>
+            <button class="btn-save" onclick="saveKey()">Guardar</button>
+          </div>
+        </div>
+        <p class="hint">
+          <i class="ti ti-info-circle" style="font-size:12px;vertical-align:-1px"></i>
+          Créala gratis en <a href="https://console.cloud.google.com" target="_blank">console.cloud.google.com</a>
+        </p>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="search-box">
+        <i class="ti ti-filter ico"></i>
+        <input type="text" id="filterInput" placeholder="Filtrar por nombre, dirección, categoría..." oninput="filterResults()"/>
+      </div>
+      <select class="sort-select" id="sortSelect" onchange="applySort()">
+        <option value="name">A → Z</option>
+        <option value="rating">Mejor rating</option>
+        <option value="reviews">Más reseñas</option>
+      </select>
+      <div class="view-btns">
+        <button class="view-btn on" id="vCards" onclick="setView('cards')" title="Tarjetas">
+          <i class="ti ti-layout-grid"></i>
+        </button>
+        <button class="view-btn" id="vList" onclick="setView('list')" title="Lista">
+          <i class="ti ti-list"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- STATUS -->
+    <div id="statusBar" class="status-bar hidden">
+      <div class="spinner"></div>
+      <span id="statusMsg">Buscando...</span>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div id="emptyState" class="empty">
+      <div class="empty-icon">🗺️</div>
+      <h2>Descubre oportunidades de negocio</h2>
+      <p>Encuentra empresas en Google Maps que <strong>no tienen sitio web</strong> y contáctalas directamente desde aquí.</p>
+      <div class="steps-list">
+        <div class="step"><div class="step-num">1</div>Ingresa tu API Key de Google en el panel</div>
+        <div class="step"><div class="step-num">2</div>Escribe la ciudad o zona a buscar</div>
+        <div class="step"><div class="step-num">3</div>Elige categoría, radio y presiona buscar</div>
+        <div class="step"><div class="step-num">4</div>¡Llama directo desde cada tarjeta!</div>
+      </div>
+    </div>
+
+    <!-- CARDS -->
+    <div id="gridArea" class="grid-area hidden"></div>
+
+    <!-- LIST -->
+    <div id="listArea" class="list-area hidden">
+      <table>
+        <thead>
+          <tr>
+            <th>Negocio</th>
+            <th>Categoría</th>
+            <th>Dirección</th>
+            <th>Teléfono</th>
+            <th>Rating</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody id="listBody"></tbody>
+      </table>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL -->
+<div id="modal" class="modal-overlay hidden" onclick="maybeClose(event)">
+  <div class="modal-box">
+    <div id="mStripe" class="modal-stripe"></div>
+    <button class="modal-close" onclick="closeModal()">
+      <i class="ti ti-x"></i>
+    </button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
